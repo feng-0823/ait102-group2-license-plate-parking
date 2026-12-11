@@ -47,7 +47,7 @@ AI License Plate Recognition and Parking Management System
 - `docs/`：GUI 设计文档和六人分工。
 - `作业说明/`：代码与演讲要求、封面模板。
 - `tests/`：停车场版本的回归测试，运行 `python -m unittest discover -s tests -v`。测试覆盖根目录 `gui.py` 的停车场操作和异常处理。
-- `archive/gui_versions/`：保留原文件名的 GUI 版本；v1、v2、v4 当前内容相同，v3 为另一份原型。
+- `archive/gui_versions/` — 保留内容各异的历史版本，原 v1、v2、v4 的相同代码统一保存在 `gui_v2.py`。
 - `archive/废稿/`：早期方案。
 
 识别模型和停车数据模块仍待联调；模拟版本不代表正式功能已经完成。
