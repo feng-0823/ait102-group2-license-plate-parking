@@ -45,7 +45,7 @@ This README is for team collaboration. Team members will write the coursework `R
 - `docs/`: GUI design and team assignments.
 - `作业说明/`: coursework requirements and cover template.
 - `tests/`: parking GUI regression tests (`python -m unittest discover -s tests -v`). These cover parking operations and error handling in root `gui.py`.
-- `archive/gui_versions/` — Distinct historical versions. The identical v1, v2 and v4 sources are archived once as `gui_v2.py`.
+- `archive/gui_versions/` — The former v2 is now `gui_v1.py`, and the former v3 is now `gui_v2.py`.
 - `archive/废稿/`: early project drafts.
 
 Recognition and persistent parking data still require integration.
