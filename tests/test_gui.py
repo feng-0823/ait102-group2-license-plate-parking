@@ -1,4 +1,4 @@
-"""停车场 GUI 的交互回归测试：python -m unittest -v。"""
+"""停车场 GUI 的交互回归测试：python -m unittest discover -s tests -v。"""
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -11,7 +11,7 @@ from PIL import Image
 class ParkingGuiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).with_name("gui.py")
+        path = Path(__file__).resolve().parents[1] / "gui.py"
         if not path.exists():
             raise AssertionError("尚未创建停车场 gui.py")
         spec = importlib.util.spec_from_file_location("parking_gui", path)
