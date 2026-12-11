@@ -1,4 +1,4 @@
-"""成员 05 图形界面（gui_v2.py）。先读 1、5，再按按钮顺序读 2、3、4。"""
+"""成员 05 图形界面（gui_v1.py）。先读 1、5，再按按钮顺序读 2、3、4。"""
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from PIL import Image, ImageTk, ImageOps
