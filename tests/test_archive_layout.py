@@ -3,6 +3,12 @@ import unittest
 
 
 class ArchiveLayoutTests(unittest.TestCase):
+    def test_archived_gui_sources_compile_without_running_windows(self):
+        archive = Path(__file__).resolve().parents[1] / "archive" / "gui_versions"
+        for source in archive.glob("*.py"):
+            with self.subTest(source=source.name):
+                compile(source.read_text(encoding="utf-8"), str(source), "exec")
+
     def test_archived_gui_sources_have_distinct_contents(self):
         archive = Path(__file__).resolve().parents[1] / "archive" / "gui_versions"
         sources = list(archive.glob("*.py"))
