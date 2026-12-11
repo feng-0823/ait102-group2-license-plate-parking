@@ -41,10 +41,10 @@ This README is for team collaboration. Team members will write the coursework `R
 
 ## Directory and commands
 
-- `gui.py`: root entry point (`python gui.py`). The current working copy is the library learning example; the parking demo is in `archive/gui_versions/gui_v2.py`.
+- `gui.py`: root entry point (`python gui.py`). The current working copy is a simple parking demo based on v2, with image upload, simulated recognition, plate confirmation, entry/exit and history lookup. Records are cleared when the application closes.
 - `docs/`: GUI design and team assignments.
 - `作业说明/`: coursework requirements and cover template.
-- `tests/`: parking GUI regression tests (`python -m unittest discover -s tests -v`). These require the parking interfaces in root `gui.py`; the library example is incompatible.
+- `tests/`: parking GUI regression tests (`python -m unittest discover -s tests -v`). These cover parking operations and error handling in root `gui.py`.
 - `archive/gui_versions/`: original GUI variants, retaining filenames. Versions 1, 2 and 4 currently have identical content.
 - `archive/废稿/`: early project drafts.
 

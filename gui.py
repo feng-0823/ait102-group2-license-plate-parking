@@ -1,4 +1,5 @@
-"""成员 05 图形界面（gui_v2.py）。先读 1、5，再按按钮顺序读 2、3、4。"""
+"""停车场 GUI 学习演示（基于 v2）。先读 1、5，再按按钮顺序读 2、3、4。
+识别使用固定模拟结果，停车记录仅保存在内存，关闭窗口后清空。"""
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from PIL import Image, ImageTk, ImageOps
@@ -50,7 +51,7 @@ def choose():
     image_path = path
     photo = new_photo
     preview.configure(image=photo, text="")
-    status.set("图片已加载，请点击“开始识别 / 重试”。")
+    status.set("图片已加载，请点击“模拟识别 / 重试”。")
 
 
 # 3. 识别与人工校对。联调时在此处调用成员 3 (preprocess) 和成员 4 (recognize)。
@@ -116,7 +117,7 @@ preview.pack(fill="x", expand=True)
 buttons = ttk.Frame(page)
 buttons.pack(pady=6)
 ttk.Button(buttons, text="上传图片", command=choose).pack(side="left", padx=3)
-ttk.Button(buttons, text="开始识别 / 重试", command=recognize).pack(side="left", padx=3)
+ttk.Button(buttons, text="模拟识别 / 重试", command=recognize).pack(side="left", padx=3)
 ttk.Button(buttons, text="清除图片", command=clear).pack(side="left", padx=3)
 ttk.Label(page, textvariable=status, foreground="#165e82").pack(pady=6)
 row = ttk.Frame(page)
