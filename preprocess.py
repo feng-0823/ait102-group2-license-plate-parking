@@ -134,7 +134,7 @@ def segment_characters(image):
     for x, y, w, h in boxes:
         character = binary[y:y+h, x:x+w]
 
-        scale = 28 / max(w, h)
+        scale = 32 / max(w, h)
 
         new_w = max(1, round(w * scale))
         new_h = max(1, round(h * scale))
