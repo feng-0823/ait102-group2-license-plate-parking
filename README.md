@@ -1,109 +1,142 @@
-# AI 车牌识别与停车管理系统
+# AI License Plate Recognition and Parking Management System
 
-[English README](README.en.md)
+**English** | [简体中文 (Chinese README)](README.zh.md)
 
-厦门大学马来西亚分校 AIT102《Python and TensorFlow Programming》六人小组项目。本项目旨在开发一个 Python 桌面应用，用于从单行车牌图片中分割并识别车牌号（大写英文字母 `A–Z` 与数字 `0–9`），在人工核对后登记车辆入场/离场，并支持停车时长统计与历史记录查询。
+A six-member group project for **AIT102: Python and TensorFlow Programming** at Xiamen University Malaysia. This desktop application segments and recognizes uppercase alphanumeric characters (`0–9`, `A–Z`) from cropped single-line license plate images using **OpenCV** and a custom 36-class **TensorFlow / Keras CNN**, provides manual verification with low-confidence and look-alike character alerts, and manages vehicle entry, exit, parking duration, and persistent CSV history.
 
-> **项目状态：核心模块已实现，待端到端联调。** 六个核心模块代码与预训练模型 `character_model.keras` 已提交至仓库；根目录 `gui.py` 当前为精简版 MVP 演示界面（含图片上传、手动框选裁剪、模拟识别与内存内进出登记），下一步将与 `preprocess.py`、`recgnize.py`、`parking.py` 完成端到端集成。
-
-## 核心功能
-
-- **图像上传与车牌裁剪**：在 Tkinter 界面上传车牌图片，支持鼠标拖拽框选车牌区域并转换为 BGR 图像数组。
-- **字符分割（OpenCV）**：对已裁剪的单行车牌图执行灰度化、高斯滤波、Otsu 二值化、自动反色、多阶段轮廓过滤（高度/宽高比/纵向对齐/去嵌套框）和从左到右排序，统一输出 `32×32` 黑底白字灰度字符图。
-- **字符识别（TensorFlow / Keras）**：基于 36 类（`0–9`、`A–Z`）卷积神经网络模型逐字符预测，拼接车牌号并返回逐字符置信度。
-- **人工核对与停车管理**：允许人工复核并确认车牌号；`ParkingManager` 支持车牌格式规范化与长度校验（4–10 位）、防重复入场、离场计时、在场车辆统计，以及基于 CSV（`records.csv`）的持久化存储与重启恢复。
-
-## 处理流程
-
-1. **上传与裁剪（`gui.py`）**：用户在 Tkinter 界面选择车牌图片，可按需拖拽裁剪出单行车牌区域。
-2. **字符分割（`preprocess.py`）**：调用 `segment_characters(image)` 提取排序后的 `32×32` 单字符灰度图列表。
-3. **模型识别（`recgnize.py` + `character_model.keras`）**：调用 `recognize_plate(char_images)` 逐个预测字符并输出车牌号与置信度列表。
-4. **人工确认与登记（`gui.py` + `parking.py`）**：用户核对或修正车牌号后执行入场/离场登记，由停车管理模块写入记录并支持按车牌查询历史。
-
-## 小组分工与模块说明
-
-| 成员模块 | 仓库文件 | 核心接口与实现内容 | 当前状态 |
-| --- | --- | --- | --- |
-| 训练数据处理 | `dataset.py` | 读取本地 `raw_data/`（36 类：`0–9`, `A–Z`），缩放居中为 `32×32` 灰度图，按 70% / 15% / 15% 分层划分并对训练集做亮度增强（`load_data()`） | 已实现 |
-| 模型训练 | `train.py`、`character_model.keras` | 构建并训练 36 类 CNN 分类器（内置 `Rescaling(1/255)` 与轻量随机几何增强），导出模型、训练曲线、混淆矩阵、`test_metrics.json` 与 `model_interface.json` | 已实现（已含训练模型） |
-| 车牌图片处理 | `preprocess.py` | 提供 `segment_characters(image)`，输入非空 `uint8` BGR 图像，输出按从左到右排序的 `32×32` 黑底灰度字符列表 | 已实现 |
-| 字符识别 | `recgnize.py` | 提供 `load_interface()`、`load_model()`、`predict_char()`、`recognize_plate(char_images)`，自动读取模型与接口配置并返回 `(plate, [(char, conf), ...])` | 已实现（文件名当前为 `recgnize.py`） |
-| 图形界面 | `gui.py` | Tkinter + Pillow + NumPy 精简 MVP 界面：上传图片、手动裁剪、模拟识别（`VAB1234`）、车牌确认、进出登记和记录搜索 | 独立演示版已实现，待接入后端 |
-| 停车管理 | `parking.py`、`records.csv` | `ParkingManager` 提供 `check_in()`、`check_out()`、`query()`、`list_in_parking()`、`current_count()` 及 `format_duration()`，使用 CSV 持久化 | 已实现 |
-
-## 环境与依赖
-
-- Python 3.9+（需包含标准库 `tkinter`）
-- 仅运行当前 `gui.py` 演示：
-
-```bash
-pip install pillow numpy
-```
-
-- 运行完整图像处理、模型推理与训练流程：
-
-```bash
-pip install pillow numpy opencv-python tensorflow scikit-learn matplotlib
-```
-
-## 快速开始
-
-### 1. 启动图形界面（当前 MVP 演示版）
-
-```bash
-python gui.py
-```
-
-当前根目录 `gui.py` 为轻量演示版，支持上传图片、框选裁剪、模拟识别、确认车牌、进出登记及按关键词筛选记录（记录保存在内存中，关闭窗口后清空）。
-
-### 2. 检查数据集与重新训练模型（可选）
-
-仓库根目录已包含训练好的 `character_model.keras`。如需重新训练，请在项目根目录准备 `raw_data/` 文件夹，并按 `0`–`9`、`A`–`Z` 建好 36 个子文件夹（每类至少 7 张有效图像）：
-
-```bash
-python dataset.py
-python train.py --output_dir training_output --epochs 30 --batch_size 32
-```
-
-训练产物将输出至 `training_output/`，包括 `character_model.keras`、`model_interface.json`、`test_metrics.json`、`confusion_matrix.csv`、`training_history.csv` 及准确率/损失曲线图。
-
-### 3. 运行单元测试
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-> 说明：`tests/test_archive_layout.py` 用于检查归档 GUI 源码完整性；`tests/test_gui.py` 针对较早版本的 GUI 接口编写，在 `gui.py` 精简为 MVP 后需同步更新或按联调版本调整。
-
-## 目录结构
-
-```text
-.
-├── gui.py                      # 图形界面入口（当前为精简 MVP 演示版）
-├── dataset.py                  # 36 类字符数据集预处理与划分
-├── train.py                    # CNN 字符分类模型训练与评估脚本
-├── character_model.keras       # 已训练的 Keras 36 类字符分类模型
-├── preprocess.py               # OpenCV 车牌字符分割模块
-├── recgnize.py                 # Keras 模型加载与整牌识别模块
-├── parking.py                  # 停车进出管理与 CSV 持久化模块
-├── records.csv                 # 停车记录文件（本地运行记录不应提交）
-├── docs/                       # 六人分工方案与 GUI 设计文档
-├── tests/                      # 归档检查与 GUI 单元测试
-├── archive/
-│   ├── gui_versions/           # GUI 历史归档版本（gui_v1.py、gui_v2.py）
-│   └── 废稿/                   # 早期项目初稿与分工草稿
-├── 作业说明/                    # AIT102 课程代码、演讲说明与封面模板
-├── README.md                   # 中文说明文档
-└── README.en.md                # 英文说明文档
-```
-
-## 下一步联调目标
-
-- 将 `preprocess.py`、`recgnize.py`、`character_model.keras` 与 `parking.py` 正式接入图形界面或统一启动入口，跑通“上传 → 裁剪 → 分割 → 识别 → 人工校对 → 入场/离场 → CSV 持久化查询”全链路。
-- 核对分割字符边距/尺寸与训练数据分布的一致性，补充低置信度及易混字符（如 `O/0`、`I/1`、`B/8`）复核提示。
-- 回归测试异常场景：字符分割失败、低置信度识别、非法车牌长度、重复入场、未入场离场及重启恢复 CSV 记录。
-- 使用独立测试集记录单字符识别准确率与整牌完全匹配准确率，并按课程提交要求整理最终 `README.txt`。
+> **Status: End-to-End Working Prototype (Demo-Ready).** Run `python main.py` to launch the complete integrated application with live CNN recognition and CSV parking persistence.
 
 ---
 
-本 README 用于小组 GitHub 协作与进度同步；课程提交所需的 `README.txt` 将在联调定版后由组员根据最终实现编写。
+## Key Features
+
+- **Image Upload & Manual Cropping (`Tkinter` + `Pillow`)**: Upload plate or car images (`.png`, `.jpg`, `.jpeg`, `.bmp`) and drag to crop the license plate region when needed.
+- **OpenCV Character Segmentation (`preprocess.py`)**: Grayscale conversion, Gaussian blur, Otsu thresholding, automatic polarity inversion, multi-stage contour filtering (height, aspect ratio, vertical alignment, nested-box removal), left-to-right sorting, and aspect-ratio-preserving padding to `32×32` grayscale character patches.
+- **36-Class CNN Recognition (`recgnize.py` + `character_model.keras`)**: TensorFlow/Keras convolutional neural network trained on 36 character classes (`0–9`, `A–Z`), outputting the full plate string and per-character confidence scores.
+- **Human-in-the-Loop Verification (`main.py`)**: Displays average recognition confidence, flags low-confidence (`< 80%`) and visually confusable characters (`O/0`, `I/1`, `B/8`, `S/5`, `Z/2`), and lets users confirm or edit the plate before logging.
+- **Parking Management & Persistence (`parking.py`)**: Enforces plate normalization and length validation (`4–10` characters), prevents duplicate check-ins, calculates parking duration on check-out, tracks live parked vehicle count, supports keyword search, and persists records to a local `records.csv` automatically created at runtime.
+
+---
+
+## System Pipeline
+
+```text
+Upload / Crop Plate Image (main.py)
+        │
+        ▼
+OpenCV Character Segmentation (preprocess.py -> segment_characters)
+        │  List of 32×32 grayscale character patches (left-to-right)
+        ▼
+TensorFlow/Keras 36-Class CNN (recgnize.py + character_model.keras)
+        │  Recognized plate string + per-character confidence
+        ▼
+Manual Review & Confirmation (main.py)
+        │  Low-confidence & confusable-character alerts
+        ▼
+Parking Check-In / Check-Out & CSV Persistence (parking.py -> records.csv)
+```
+
+---
+
+## Quick Start
+
+### 1. Prerequisites & Installation
+
+- Python **3.9+** (with standard-library `tkinter` enabled)
+
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Launch the Integrated Application (Recommended)
+
+```bash
+python main.py
+```
+
+1. Click **Upload Image** and pick a sample plate from `test_plates/` (for example `penang_PLA2968.jpg`, `malacca_plate.jpg`, or `taxi_white_bg.jpg`).
+2. If the image includes surrounding car body or background, click **Crop Plate** and drag tightly around the single-line plate.
+3. Click **Recognize / Retry** to run OpenCV segmentation and CNN inference.
+4. Review or edit the plate number, click **Confirm**, then click **Vehicle Entry** or **Vehicle Exit**.
+5. Use the search bar to filter parking history by plate keyword; records are persisted automatically in `records.csv`.
+
+### 3. Additional Commands
+
+```bash
+# Run the automated unit & end-to-end test suite
+python -m unittest discover -s tests -v
+
+# Run the standalone simplified GUI MVP (demo placeholder without backend)
+python gui.py
+
+# Inspect dataset or retrain the 36-class CNN offline
+# (Requires a local raw_data/ directory containing 36 class folders: 0-9 and A-Z)
+python dataset.py
+python main.py --train --output_dir training_output --epochs 30 --batch_size 32
+```
+
+---
+
+## Sample Recognition Results (`test_plates/`)
+
+Verified end-to-end via `main.run_recognition_pipeline()` on clean cropped single-line Malaysian plates included in `test_plates/` (covering both white-on-black and black-on-white plates):
+
+| Sample Image | Ground Truth | Predicted Plate | Avg. Confidence | Result |
+| --- | --- | --- | --- | --- |
+| `test_plates/kl_plate_01.jpg` | `HWD 378` | `HWD378` | 99.1% | Exact Match |
+| `test_plates/malacca_plate.jpg` | `MAR 5052` | `MAR5052` | 100.0% | Exact Match |
+| `test_plates/penang_PLA2968.jpg` | `PLA 2968` | `PLA2968` | 100.0% | Exact Match |
+| `test_plates/penang_front.jpg` | `PFQ 5217` | `PFQ5217` | 100.0% | Exact Match |
+| `test_plates/perak_plate.jpg` | `AFL 163` | `AFL163` | 100.0% | Exact Match |
+| `test_plates/taxi_white_bg.jpg` | `H 6245` | `H6245` | 100.0% | Exact Match |
+
+### Scope & Known Limitations
+
+- **Intended input**: Cropped, relatively upright, single-line license plates (`A–Z`, `0–9`).
+- **Known edge cases** (also included in `test_plates/` for failure analysis):
+  - **Localized glare / uneven illumination** (`kl_plate_02.jpg`): Global Otsu thresholding can drop characters washed out by bright reflection.
+  - **Uncropped bright car body or frame borders** (`sarawak_QAB4838E.jpg`, `sarawak_QBD7436.jpg`): Large white backgrounds can invert global polarity or introduce border artifacts; using **Crop Plate** mitigates this.
+  - **Two-line square plates** (`sarawak_QAF6229.jpg`): Current single-line contour alignment targets single-line plates only.
+- **Planned future improvements**: Local adaptive thresholding + CLAHE for glare resistance, deskew / perspective correction, and two-row character clustering.
+
+---
+
+## Team Modules & Responsibilities
+
+| Module | File(s) | Core Implementation & Interfaces |
+| --- | --- | --- |
+| Integrated Entry | `main.py` | Wires `preprocess.py`, `recgnize.py`, `character_model.keras`, and `parking.py` into a unified Tkinter desktop app (`python main.py`) and offline training entry (`--train`) |
+| Dataset Preparation | `dataset.py` | Loads local `raw_data/` (36 classes: `0–9`, `A–Z`), aspect-ratio resizes and pads to `32×32` grayscale, performs stratified 70% / 15% / 15% split, and applies brightness augmentation (`load_data()`) |
+| Model Training | `train.py`, `character_model.keras` | Builds and trains a 36-class CNN (`Rescaling(1/255)` + light random rotation/translation/zoom + 3 Conv2D/MaxPool blocks + Dense 128 + Dropout 0.30); exports `.keras` model, curves, confusion matrix, `test_metrics.json`, and `model_interface.json` |
+| Plate Preprocessing | `preprocess.py` | `segment_characters(image)` takes a `uint8` BGR image and returns left-to-right `32×32` black-background grayscale character patches |
+| Character Recognition | `recgnize.py` | `load_interface()`, `load_model()`, `predict_char()`, and `recognize_plate(char_images)` returning `(plate_str, [(char, confidence), ...])` |
+| GUI Prototype | `gui.py` | Beginner-friendly standalone MVP Tkinter demo (upload, crop, placeholder recognition, in-memory entry/exit) |
+| Parking Management | `parking.py` | `ParkingManager` (`check_in()`, `check_out()`, `query()`, `list_in_parking()`, `current_count()`, `format_duration()`) backed by runtime `records.csv` |
+
+---
+
+## Repository Structure
+
+```text
+.
+├── main.py                     # Integrated end-to-end application entry (recommended)
+├── gui.py                      # Standalone simplified MVP GUI demo
+├── dataset.py                  # 36-class character dataset preprocessing & splitting
+├── train.py                    # CNN training & evaluation script
+├── character_model.keras       # Pre-trained 36-class TensorFlow/Keras CNN model
+├── preprocess.py               # OpenCV single-line plate character segmentation
+├── recgnize.py                 # Keras model inference & plate assembly module
+├── parking.py                  # Parking check-in/out manager & CSV persistence
+├── requirements.txt            # Python package dependencies
+├── test_plates/                # Sample license plate images (normal & edge cases)
+├── tests/                      # Automated unit & end-to-end pipeline tests
+├── docs/                       # Team task allocation, GUI design spec & code walkthrough
+├── archive/
+│   ├── gui_versions/           # Archived GUI iterations (gui_v1.py, gui_v2.py)
+│   └── 废稿/                   # Early project drafts & planning notes
+├── 作业说明/                    # AIT102 coursework specifications & cover template
+├── README.md                   # English documentation (GitHub landing page)
+└── README.zh.md                # Chinese documentation
+```
+
+> Runtime files (`records.csv`), IDE settings (`.idea/`), local training datasets (`raw_data/`), and training outputs (`training_output/`) are excluded via `.gitignore`.
