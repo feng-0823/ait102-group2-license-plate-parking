@@ -1,53 +1,109 @@
 # AI 车牌识别与停车管理系统
 
-AI License Plate Recognition and Parking Management System
+[English README](README.en.md)
 
-厦门大学马来西亚分校 AIT102《Python and TensorFlow Programming》六人小组项目。我们计划开发一个 Python 桌面应用，让用户从已裁剪的单行车牌图片读取车牌号，核对识别结果后登记车辆进出，并查询停车记录。
+厦门大学马来西亚分校 AIT102《Python and TensorFlow Programming》六人小组项目。本项目旨在开发一个 Python 桌面应用，用于从单行车牌图片中分割并识别车牌号（大写英文字母 `A–Z` 与数字 `0–9`），在人工核对后登记车辆入场/离场，并支持停车时长统计与历史记录查询。
 
-**项目状态：规划阶段。** 当前目录包含项目方案和分工文档。数据集是否适用、单字符分类准确率和整牌识别效果均待验证。
+> **项目状态：核心模块已实现，待端到端联调。** 六个核心模块代码与预训练模型 `character_model.keras` 已提交至仓库；根目录 `gui.py` 当前为精简版 MVP 演示界面（含图片上传、手动框选裁剪、模拟识别与内存内进出登记），下一步将与 `preprocess.py`、`recgnize.py`、`parking.py` 完成端到端集成。
 
-## 计划功能
+## 核心功能
 
-- **车牌识别**：上传已裁剪的单行车牌图片，按从左到右的顺序分割并识别字符，范围为大写英文字母 A–Z 和数字 0–9。
-- **人工校对**：在界面显示识别结果和需要复核的字符，允许用户修改并确认车牌号。
-- **停车登记**：按确认后的车牌号登记入场和离场，防止重复入场，计算停车时长。
-- **记录查询**：用 CSV 保存停车记录，支持按车牌号查看历史和查看当前在场车辆数。剩余车位统计计划在核心流程跑通后评估。
+- **图像上传与车牌裁剪**：在 Tkinter 界面上传车牌图片，支持鼠标拖拽框选车牌区域并转换为 BGR 图像数组。
+- **字符分割（OpenCV）**：对已裁剪的单行车牌图执行灰度化、高斯滤波、Otsu 二值化、自动反色、多阶段轮廓过滤（高度/宽高比/纵向对齐/去嵌套框）和从左到右排序，统一输出 `32×32` 黑底白字灰度字符图。
+- **字符识别（TensorFlow / Keras）**：基于 36 类（`0–9`、`A–Z`）卷积神经网络模型逐字符预测，拼接车牌号并返回逐字符置信度。
+- **人工核对与停车管理**：允许人工复核并确认车牌号；`ParkingManager` 支持车牌格式规范化与长度校验（4–10 位）、防重复入场、离场计时、在场车辆统计，以及基于 CSV（`records.csv`）的持久化存储与重启恢复。
 
 ## 处理流程
 
-1. 用户在 Tkinter 界面上传车牌图片。
-2. OpenCV 对图片做灰度化和二值化，分割字符并按位置排序。
-3. TensorFlow/Keras 分类模型逐个预测字符，再把结果拼成车牌号。
-4. 用户核对车牌号，选择入场或离场。停车管理模块写入记录，界面显示操作结果。
+1. **上传与裁剪（`gui.py`）**：用户在 Tkinter 界面选择车牌图片，可按需拖拽裁剪出单行车牌区域。
+2. **字符分割（`preprocess.py`）**：调用 `segment_characters(image)` 提取排序后的 `32×32` 单字符灰度图列表。
+3. **模型识别（`recgnize.py` + `character_model.keras`）**：调用 `recognize_plate(char_images)` 逐个预测字符并输出车牌号与置信度列表。
+4. **人工确认与登记（`gui.py` + `parking.py`）**：用户核对或修正车牌号后执行入场/离场登记，由停车管理模块写入记录并支持按车牌查询历史。
 
-## 小组分工
+## 小组分工与模块说明
 
-下表为六人方案中约定的模块和计划文件名。
+| 成员模块 | 仓库文件 | 核心接口与实现内容 | 当前状态 |
+| --- | --- | --- | --- |
+| 训练数据处理 | `dataset.py` | 读取本地 `raw_data/`（36 类：`0–9`, `A–Z`），缩放居中为 `32×32` 灰度图，按 70% / 15% / 15% 分层划分并对训练集做亮度增强（`load_data()`） | 已实现 |
+| 模型训练 | `train.py`、`character_model.keras` | 构建并训练 36 类 CNN 分类器（内置 `Rescaling(1/255)` 与轻量随机几何增强），导出模型、训练曲线、混淆矩阵、`test_metrics.json` 与 `model_interface.json` | 已实现（已含训练模型） |
+| 车牌图片处理 | `preprocess.py` | 提供 `segment_characters(image)`，输入非空 `uint8` BGR 图像，输出按从左到右排序的 `32×32` 黑底灰度字符列表 | 已实现 |
+| 字符识别 | `recgnize.py` | 提供 `load_interface()`、`load_model()`、`predict_char()`、`recognize_plate(char_images)`，自动读取模型与接口配置并返回 `(plate, [(char, conf), ...])` | 已实现（文件名当前为 `recgnize.py`） |
+| 图形界面 | `gui.py` | Tkinter + Pillow + NumPy 精简 MVP 界面：上传图片、手动裁剪、模拟识别（`VAB1234`）、车牌确认、进出登记和记录搜索 | 独立演示版已实现，待接入后端 |
+| 停车管理 | `parking.py`、`records.csv` | `ParkingManager` 提供 `check_in()`、`check_out()`、`query()`、`list_in_parking()`、`current_count()` 及 `format_duration()`，使用 CSV 持久化 | 已实现 |
 
-| 模块 | 计划文件 | 主要工作 |
-| --- | --- | --- |
-| 训练数据处理 | `dataset.py` | 整理 36 类字符数据，清洗标签并划分训练集、验证集和测试集 |
-| 模型训练 | `train.py`、`character_model.keras` | 训练和评估字符分类模型，导出模型及类别映射 |
-| 车牌图片处理 | `preprocess.py` | 预处理图片、分割字符并转换为模型所需的输入格式 |
-| 字符识别 | `recognize.py` | 加载模型，解码并拼接识别结果，返回置信度和复核提示 |
-| 图形界面 | `gui.py` | 使用 Tkinter 和 Pillow 实现图片预览、识别校对、登记和查询 |
-| 停车管理 | `parking.py`、`records.csv` | 处理车辆进出、停车时长和历史记录的保存与恢复 |
+## 环境与依赖
 
-## 联调目标
+- Python 3.9+（需包含标准库 `tkinter`）
+- 仅运行当前 `gui.py` 演示：
 
-- 从一张样例图跑通上传、识别、人工确认、入场、离场和历史查询。
-- 测试字符分割失败、低置信度、重复入场和重启后恢复记录的情况。
-- 用独立测试数据分别记录单字符分类准确率和整牌识别准确率。
+```bash
+pip install pillow numpy
+```
 
-这份 README 用于小组协作。课程提交用的 `README.txt` 由组员根据实际实现编写。
+- 运行完整图像处理、模型推理与训练流程：
 
-## 目录与运行
+```bash
+pip install pillow numpy opencv-python tensorflow scikit-learn matplotlib
+```
 
-- `gui.py`：根目录运行入口，运行 `python gui.py`。当前为基于 v2 的简洁停车场演示：上传图片、模拟识别、确认车牌、进出登记和记录查询；记录关闭后清空。
-- `docs/`：GUI 设计文档和六人分工。
-- `作业说明/`：代码与演讲要求、封面模板。
-- `tests/`：停车场版本的回归测试，运行 `python -m unittest discover -s tests -v`。测试覆盖根目录 `gui.py` 的停车场操作和异常处理。
-- `archive/gui_versions/` — 旧 v2 现为 `gui_v1.py`，旧 v3 现为 `gui_v2.py`。
-- `archive/废稿/`：早期方案。
+## 快速开始
 
-识别模型和停车数据模块仍待联调；模拟版本不代表正式功能已经完成。
+### 1. 启动图形界面（当前 MVP 演示版）
+
+```bash
+python gui.py
+```
+
+当前根目录 `gui.py` 为轻量演示版，支持上传图片、框选裁剪、模拟识别、确认车牌、进出登记及按关键词筛选记录（记录保存在内存中，关闭窗口后清空）。
+
+### 2. 检查数据集与重新训练模型（可选）
+
+仓库根目录已包含训练好的 `character_model.keras`。如需重新训练，请在项目根目录准备 `raw_data/` 文件夹，并按 `0`–`9`、`A`–`Z` 建好 36 个子文件夹（每类至少 7 张有效图像）：
+
+```bash
+python dataset.py
+python train.py --output_dir training_output --epochs 30 --batch_size 32
+```
+
+训练产物将输出至 `training_output/`，包括 `character_model.keras`、`model_interface.json`、`test_metrics.json`、`confusion_matrix.csv`、`training_history.csv` 及准确率/损失曲线图。
+
+### 3. 运行单元测试
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+> 说明：`tests/test_archive_layout.py` 用于检查归档 GUI 源码完整性；`tests/test_gui.py` 针对较早版本的 GUI 接口编写，在 `gui.py` 精简为 MVP 后需同步更新或按联调版本调整。
+
+## 目录结构
+
+```text
+.
+├── gui.py                      # 图形界面入口（当前为精简 MVP 演示版）
+├── dataset.py                  # 36 类字符数据集预处理与划分
+├── train.py                    # CNN 字符分类模型训练与评估脚本
+├── character_model.keras       # 已训练的 Keras 36 类字符分类模型
+├── preprocess.py               # OpenCV 车牌字符分割模块
+├── recgnize.py                 # Keras 模型加载与整牌识别模块
+├── parking.py                  # 停车进出管理与 CSV 持久化模块
+├── records.csv                 # 停车记录文件（本地运行记录不应提交）
+├── docs/                       # 六人分工方案与 GUI 设计文档
+├── tests/                      # 归档检查与 GUI 单元测试
+├── archive/
+│   ├── gui_versions/           # GUI 历史归档版本（gui_v1.py、gui_v2.py）
+│   └── 废稿/                   # 早期项目初稿与分工草稿
+├── 作业说明/                    # AIT102 课程代码、演讲说明与封面模板
+├── README.md                   # 中文说明文档
+└── README.en.md                # 英文说明文档
+```
+
+## 下一步联调目标
+
+- 将 `preprocess.py`、`recgnize.py`、`character_model.keras` 与 `parking.py` 正式接入图形界面或统一启动入口，跑通“上传 → 裁剪 → 分割 → 识别 → 人工校对 → 入场/离场 → CSV 持久化查询”全链路。
+- 核对分割字符边距/尺寸与训练数据分布的一致性，补充低置信度及易混字符（如 `O/0`、`I/1`、`B/8`）复核提示。
+- 回归测试异常场景：字符分割失败、低置信度识别、非法车牌长度、重复入场、未入场离场及重启恢复 CSV 记录。
+- 使用独立测试集记录单字符识别准确率与整牌完全匹配准确率，并按课程提交要求整理最终 `README.txt`。
+
+---
+
+本 README 用于小组 GitHub 协作与进度同步；课程提交所需的 `README.txt` 将在联调定版后由组员根据最终实现编写。
