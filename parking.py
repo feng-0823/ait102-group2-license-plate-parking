@@ -77,15 +77,15 @@ class ParkingManager:
     def check_in(self, plate):
         plate = self._normalize(plate)
         if not plate:
-            return {"ok": False, "message": "plate can not be empty", "data": None}
+            return {"ok": False, "message": "License plate cannot be empty.", "data": None}
         if not (MIN_PLATE_LEN <= len(plate) <= MAX_PLATE_LEN):
             return {"ok": False,
-                    "message": "plate number length is invalid（%d characters），please check" % len(plate),
+                    "message": "Invalid plate length (%d chars). Please check." % len(plate),
                     "data": None}
         opened = self._find_open_record(plate)
         if opened is not None:
             return {"ok": False,
-                    "message": "it has already in the parking plot（check_in %s），duplicate registration is not allowed" % opened["enter_time"],
+                    "message": "%s is already parked (entered at %s). Duplicate entry is not allowed." % (plate, opened["enter_time"]),
                     "data": opened}
         rec = {"plate": plate,
                "enter_time": self._clock().strftime(TIME_FMT),
@@ -94,7 +94,7 @@ class ParkingManager:
         self.records.append(rec)
         self.save()
         return {"ok": True,
-                "message": "%s it has already in the parking plot（%s）" % (plate, rec["enter_time"]),
+                "message": "%s checked in successfully (%s)." % (plate, rec["enter_time"]),
                 "data": rec}
     def query(self, plate):
         plate = self._normalize(plate)
@@ -110,20 +110,20 @@ class ParkingManager:
     def check_out(self, plate):
         plate = self._normalize(plate)
         if not plate:
-            return {"ok": False, "message": "plate can not be empty", "data": None}
+            return {"ok": False, "message": "License plate cannot be empty.", "data": None}
         opened = self._find_open_record(plate)
         if opened is None:
             if self.query(plate):
-                msg = "%s it has checked out,no need to register again" % plate
+                msg = "%s has already exited. No need to check out again." % plate
             else:
-                msg = "can not find the entry record of %s，please check in first" % plate
+                msg = "No active entry record found for %s. Please check in first." % plate
             return {"ok": False, "message": msg, "data": None}
         opened["exit_time"] = self._clock().strftime(TIME_FMT)
         opened["duration_minutes"] = self._minutes_between(opened["enter_time"],
                                                            opened["exit_time"])
         self.save()
         return {"ok": True,
-                "message": "%s has left，parking %s" % (plate, format_duration(opened["duration_minutes"])),
+                "message": "%s checked out successfully. Parking duration: %s." % (plate, format_duration(opened["duration_minutes"])),
                 "data": opened}
     
     

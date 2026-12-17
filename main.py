@@ -192,7 +192,7 @@ def run_app(csv_path=DEFAULT_CSV_PATH):
         y2 = max(state["start_y"], state["end_y"])
 
         if x2 - x1 < 10 or y2 - y1 < 10:
-            messagebox.showinfo("Notice", "Please select a valid plate area.")
+            messagebox.showinfo("Notice", "Please select a valid plate area.", parent=state["crop_win"])
             return
 
         orig = state["original_img"]
@@ -206,7 +206,7 @@ def run_app(csv_path=DEFAULT_CSV_PATH):
         bottom = max(0, min(orig.height, round(y2 * ys)))
 
         if right <= left or bottom <= top:
-            messagebox.showinfo("Notice", "Please select an area inside the image.")
+            messagebox.showinfo("Notice", "Please select an area inside the image.", parent=state["crop_win"])
             return
 
         cropped = orig.crop((left, top, right, bottom))
@@ -221,6 +221,9 @@ def run_app(csv_path=DEFAULT_CSV_PATH):
         if state["original_img"] is None:
             messagebox.showinfo("Notice", "Please upload an image first.")
             return
+        if state["crop_win"] is not None and state["crop_win"].winfo_exists():
+            state["crop_win"].lift()
+            return
 
         state["start_x"] = 0
         state["start_y"] = 0
@@ -233,6 +236,7 @@ def run_app(csv_path=DEFAULT_CSV_PATH):
 
         win = tk.Toplevel(root)
         win.title("Drag to select the license plate")
+        win.grab_set()
         state["crop_win"] = win
 
         canvas = tk.Canvas(win, width=disp.width, height=disp.height, cursor="cross")
@@ -313,7 +317,15 @@ def run_app(csv_path=DEFAULT_CSV_PATH):
         if not check_confirmed():
             return
 
-        res = manager.check_in(state["confirmed_plate"])
+        try:
+            res = manager.check_in(state["confirmed_plate"])
+        except OSError as err:
+            manager.load()
+            msg = "Failed to save records.csv. Please close Excel or other programs using the file."
+            status_var.set(msg)
+            messagebox.showerror("File Save Error", f"{msg}\n\nDetails: {err}")
+            return
+
         if not res["ok"]:
             messagebox.showwarning("Entry Blocked", res["message"])
             status_var.set(res["message"])
@@ -328,7 +340,15 @@ def run_app(csv_path=DEFAULT_CSV_PATH):
         if not check_confirmed():
             return
 
-        res = manager.check_out(state["confirmed_plate"])
+        try:
+            res = manager.check_out(state["confirmed_plate"])
+        except OSError as err:
+            manager.load()
+            msg = "Failed to save records.csv. Please close Excel or other programs using the file."
+            status_var.set(msg)
+            messagebox.showerror("File Save Error", f"{msg}\n\nDetails: {err}")
+            return
+
         if not res["ok"]:
             messagebox.showwarning("Exit Blocked", res["message"])
             status_var.set(res["message"])
