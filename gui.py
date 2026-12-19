@@ -1,12 +1,17 @@
-import tkinter as tk, numpy as np
+#import the tkinter,numpy tools
+import tkinter as tk
+import numpy as np
 from tkinter import filedialog, messagebox, ttk
 from PIL import Image, ImageTk
+
+#initialize the window setting and variables
 original_img = img = bgr_img = photo = crop_win = canvas = display_img = crop_photo = None
 confirmed_plate, parked, records, start_x, start_y, end_x, end_y = "", set(), [], 0, 0, 0, 0
 root = tk.Tk()
 root.title("AI License Plate Recognition and Parking System")
 root.geometry("650x560")
 plate_var, search_var, status_var = tk.StringVar(), tk.StringVar(), tk.StringVar(value="Please upload an image first.")
+
 def show_image(new_img, message):
     global img, photo, bgr_img, confirmed_plate
     img, bgr_img, confirmed_plate = new_img, None, ""
@@ -97,6 +102,8 @@ def show_records():
     for record in records:
         if keyword in record[0]:
             table.insert("", "end", values=record)
+
+#set the labels,buttons and other entries in the frame of root.
 ttk.Label(root, text="AI License Plate Recognition and Parking System", font=("Arial", 14)).pack(pady=(12, 4))
 image_label = ttk.Label(root, text="No plate image", anchor="center")
 image_label.pack(fill="x", expand=True)
